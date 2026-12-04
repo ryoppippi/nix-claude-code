@@ -485,7 +485,7 @@ pkgs.claude-code-minimal.override {
 
 ## Development
 
-Development tooling (formatters, linters, git hooks) is separated into `dev/flake.nix` to keep the main flake minimal for consumers. This means your `flake.lock` will only contain essential dependencies (`nixpkgs`, `flake-utils`), not development tools like `treefmt-nix` or `git-hooks`.
+Development tooling (formatters, linters, git hooks) is separated into `dev/flake.nix` to keep the main flake minimal for consumers. This means your `flake.lock` will only contain essential dependencies (`nixpkgs`, `flake-utils`), not development tools like `treefmt-nix` or `repo-hooks`.
 
 ### Setup development environment
 
@@ -497,7 +497,7 @@ If you have [direnv](https://direnv.net/) installed:
 direnv allow
 ```
 
-This automatically loads the development environment and installs pre-commit hooks when you enter the directory.
+This automatically loads the development environment and sets up the git hooks when you enter the directory.
 
 **Option 2: Manual**
 
@@ -507,11 +507,13 @@ Enter the development shell:
 nix develop ./dev
 ```
 
-This automatically installs git pre-commit hooks that run:
+This sets up git hooks, declared with [repo-hooks.nix](https://github.com/x-ryoppippi/repo-hooks.nix) and run by [hk](https://github.com/jdx/hk), for the current worktree. On `git commit` they run:
 
-- **nixfmt-rfc-style** - Nix code formatter (RFC 166)
-- **deadnix** - Dead code detection
-- **statix** - Nix linter
+- **treefmt** - formats the staged files (nixfmt, deadnix, statix, typos, oxfmt, nufmt) and stages the fixes
+- **renovate-config-validator** - validates the Renovate config
+- **gitleaks** - scans the staged changes for secrets
+
+The hooks are registered as Git config-based hooks, which Git 2.54 or newer runs. Older Git skips them without a word, so make sure the `git` that commits, including the one your editor or GUI client uses, is at least 2.54. Entering the dev shell warns when the `git` on your `PATH` is older.
 
 ### Update sources manually
 
