@@ -513,6 +513,8 @@ This sets up git hooks, declared with [repo-hooks.nix](https://github.com/x-ryop
 - **renovate-config-validator** - validates the Renovate config
 - **gitleaks** - scans the staged changes for secrets
 
+The hooks are registered as Git config-based hooks, which Git 2.54 or newer runs. Older Git skips them without a word, so make sure the `git` that commits, including the one your editor or GUI client uses, is at least 2.54. Entering the dev shell warns when the `git` on your `PATH` is older.
+
 ### Update sources manually
 
 ```bash
