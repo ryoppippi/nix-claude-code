@@ -1,14 +1,20 @@
 {
   description = "Development environment for nix-claude-code";
 
+  nixConfig = {
+    extra-substituters = [ "https://ryoppippi.cachix.org" ];
+    extra-trusted-public-keys = [
+      "ryoppippi.cachix.org-1:b2LbtWNvJeL/qb1B6TYOMK+apaCps4SCbzlPRfSQIms="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
-    git-hooks = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Keep repo-hooks on its own nixpkgs so its hk matches the build on ryoppippi.cachix.org
+    # instead of compiling locally.
+    repo-hooks.url = "github:x-ryoppippi/repo-hooks.nix";
 
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
@@ -21,7 +27,7 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         inputs.treefmt-nix.flakeModule
-        inputs.git-hooks.flakeModule
+        inputs.repo-hooks.flakeModules.default
       ];
 
       systems = import ../systems.nix;
@@ -37,6 +43,7 @@
           # commit-time pre-commit hook (`protect --staged`), so both stages
           # honour the same rules.
           gitleaksConfig = ./../.gitleaks.toml;
+          treefmt = pkgs.lib.getExe config.treefmt.build.wrapper;
         in
         {
           treefmt = {
@@ -82,7 +89,7 @@
 
             # Validate the Renovate config in CI. The matching pre-commit hook
             # only runs on `git commit`, so a dedicated check keeps the config
-            # covered by `nix flake check` once the pre-commit check is disabled.
+            # covered by `nix flake check` once the repo-hooks check is disabled.
             renovate-config =
               pkgs.runCommand "renovate-config"
                 {
@@ -94,32 +101,31 @@
                 '';
           };
 
-          pre-commit = {
+          repo-hooks = {
             # These hooks run on `git commit` via the dev shell. `nix flake
-            # check` covers the same ground through the dedicated `treefmt` and
-            # `gitleaks` checks, so disable the pre-commit flake check to avoid
-            # running gitleaks and treefmt twice.
+            # check` covers the same ground through the dedicated `treefmt`,
+            # `gitleaks` and `renovate-config` checks, so disable the
+            # repo-hooks flake check to avoid running them twice.
             check.enable = false;
-            settings = {
-              src = ./..;
-              package = pkgs.prek;
-              hooks = {
+            settings.hooks.pre-commit = {
+              fix = true;
+              stash = "git";
+              steps = {
                 treefmt = {
-                  enable = true;
-                  package = config.treefmt.build.wrapper;
+                  glob = "**/*";
+                  check = "${treefmt} --fail-on-change --no-cache {{files}}";
+                  fix = "${treefmt} {{files}}";
                 };
                 renovate-config-validator = {
-                  enable = true;
-                  entry = "${pkgs.lib.getExe' pkgs.renovate "renovate-config-validator"}";
-                  files = "renovate\\.json5?$";
-                  language = "system";
+                  glob = [
+                    "**/renovate.json"
+                    "**/renovate.json5"
+                  ];
+                  check = "${pkgs.lib.getExe' pkgs.renovate "renovate-config-validator"} {{files}}";
                 };
                 gitleaks = {
-                  enable = true;
-                  name = "gitleaks";
-                  entry = "${pkgs.lib.getExe pkgs.gitleaks} protect --staged --config ${gitleaksConfig}";
-                  language = "system";
-                  pass_filenames = false;
+                  depends = [ "treefmt" ];
+                  check = "${pkgs.lib.getExe pkgs.gitleaks} protect --staged --redact --verbose --config ${gitleaksConfig}";
                 };
               };
             };
@@ -130,8 +136,9 @@
           };
 
           devShells.default = pkgs.mkShellNoCC {
-            inherit (config.pre-commit) shellHook;
+            inherit (config.repo-hooks) shellHook;
             packages = [
+              config.repo-hooks.runner
               config.packages.typos
               config.packages.typos-lsp
               pkgs.gitleaks
