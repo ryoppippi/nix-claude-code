@@ -1,0 +1,21 @@
+{
+	"version": "2.1.349",
+	"platforms": {
+		"x86_64-linux": {
+			"url": "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.349/linux-x64/claude",
+			"hash": "sha256-hgpLo+IyppzI0d8IcKlHXQsAq6u+1PrWkuSfgqjEcMQ="
+		},
+		"aarch64-linux": {
+			"url": "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.349/linux-arm64/claude",
+			"hash": "sha256-BOTzAjAHG5AFwWzXFTTt+l9vKb7phZPQcsB1UlA2NZM="
+		},
+		"x86_64-darwin": {
+			"url": "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.349/darwin-x64/claude",
+			"hash": "sha256-4HHEhZ7HmXoI2Xa8MjVkdTI820vyRy9vtiAzy4++TBE="
+		},
+		"aarch64-darwin": {
+			"url": "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.349/darwin-arm64/claude",
+			"hash": "sha256-dy77uO11w1BiNeL83rWiy4I/jcZglx4PnmMWs2yLnl8="
+		}
+	}
+}
